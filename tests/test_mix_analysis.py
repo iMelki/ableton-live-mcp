@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import wave
 from pathlib import Path
 
@@ -141,3 +142,43 @@ def test_cli_prints_json(tmp_path, capsys):
     assert main([str(tmp_path / "a.wav")]) == 0
 
     assert '"crowded_band": "low_mid"' in capsys.readouterr().out
+
+
+def test_cli_privacy_defaults_to_track_numbers(tmp_path, capsys):
+    path = tmp_path / "private_collaborator_name.wav"
+    write_wav(path, sine(200))
+
+    assert main([str(path), str(path)]) == 0
+    result = capsys.readouterr()
+    report = json.loads(result.out)
+    assert list(report["tracks"]) == ["Track 1", "Track 2"]
+    assert report["pairs_by_overlap"][0]["tracks"] == ["Track 1", "Track 2"]
+    assert path.stem not in result.out
+    assert str(path.parent) not in result.out
+    assert not result.err
+
+
+def test_cli_track_names_are_optional(tmp_path, capsys):
+    path = tmp_path / "local_track_name.wav"
+    write_wav(path, sine(200))
+
+    assert main(["--include-track-names", str(path)]) == 0
+    result = capsys.readouterr()
+    assert path.stem in json.loads(result.out)["tracks"]
+    assert str(path.parent) not in result.out
+
+
+@pytest.mark.parametrize("bad_input", ["missing", "malformed", "truncated"])
+def test_cli_input_failure_does_not_echo_path(tmp_path, capsys, bad_input):
+    path = tmp_path / "private_project_file.wav"
+    if bad_input == "malformed":
+        path.write_bytes(b"not a wav")
+    elif bad_input == "truncated":
+        path.write_bytes(b"RIFF" + bytes(4) + b"WAVEfmt " + bytes(4))
+
+    assert main([str(path)]) == 1
+    result = capsys.readouterr()
+    assert not result.out
+    assert "Could not analyze the WAV inputs" in result.err
+    assert str(path.parent) not in result.err
+    assert path.stem not in result.err

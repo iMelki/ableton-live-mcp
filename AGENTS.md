@@ -337,6 +337,10 @@ pip install -e ".[analysis]"   # numpy; already in the dev extra
 python src/mix_analysis.py bass.wav pad.wav keys.wav
 ```
 
+The CLI uses numbered track labels by default. Only use `--include-track-names`
+when you want input file names in a local report; shared reports should keep the
+numbered labels.
+
 It reports each track's energy share per band (sub/bass/low_mid/mud/mid/high_mid/presence/air),
 a `mud_share` (250-500 Hz), the most crowded band, and track pairs ranked by spectral
 `overlap` with their `shared_bands`. Treat it as an assistive heuristic, not a verdict: it

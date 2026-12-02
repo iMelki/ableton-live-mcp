@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import struct
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +29,6 @@ def _parse_wav(blob: bytes) -> tuple[int, int, int, int, bytes]:
     Hand-rolled because stdlib `wave` rejects IEEE-float WAVs, which DAWs commonly write, and
     because an unfinalized capture can carry a data size larger than the bytes actually on disk.
     """
-    import struct
-
     if blob[:4] != b"RIFF" or blob[8:12] != b"WAVE":
         raise ValueError("Not a RIFF/WAVE file")
     fmt: tuple[int, int, int, int] | None = None
@@ -106,7 +106,7 @@ def _peak_band(shares: dict[str, float]) -> str | None:
     return best if shares[best] > 0 else None
 
 
-def analyze_masking(paths: list[str], min_band_share: float = 0.15) -> dict[str, Any]:
+def analyze_masking(paths: list[str], min_band_share: float = 0.15, *, include_track_names: bool = True) -> dict[str, Any]:
     """Compare band-energy distributions of captured stems and report where they pile up.
 
     A band is "shared" by two tracks when each puts at least `min_band_share` of its own energy there;
@@ -116,9 +116,9 @@ def analyze_masking(paths: list[str], min_band_share: float = 0.15) -> dict[str,
     if len(paths) < 1:
         raise ValueError("Give at least one WAV file")
     tracks: dict[str, dict[str, float]] = {}
-    for path in paths:
+    for index, path in enumerate(paths, start=1):
         samples, rate = read_wav_mono(path)
-        name = Path(path).stem
+        name = Path(path).stem if include_track_names else f"Track {index}"
         while name in tracks:
             name += "_"
         tracks[name] = _shares(band_energies(samples, rate))
@@ -151,8 +151,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Report frequency-band overlap between captured stems (e.g. AgentAudioTap WAVs).")
     parser.add_argument("files", nargs="+", help="WAV files, one per track (PCM 16/24/32-bit or float 32/64-bit).")
     parser.add_argument("--min-band-share", type=float, default=0.15, help="Min share of a track's energy for a band to count as shared.")
+    parser.add_argument(
+        "--include-track-names",
+        action="store_true",
+        help="Include file stems in the output. Omit for reports you plan to share.",
+    )
     args = parser.parse_args(argv)
-    print(json.dumps(analyze_masking(args.files, args.min_band_share), indent=2))
+    try:
+        report = analyze_masking(args.files, args.min_band_share, include_track_names=args.include_track_names)
+    except (OSError, ValueError, struct.error, ArithmeticError):
+        print("Could not analyze the WAV inputs. Check that they are readable, supported WAV files.", file=sys.stderr)
+        return 1
+    print(json.dumps(report, indent=2))
     return 0
 
 
