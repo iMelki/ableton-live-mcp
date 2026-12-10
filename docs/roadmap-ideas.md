@@ -1,6 +1,6 @@
 # Roadmap ideas
 
-Research notes on the six unimplemented feature concepts listed in the README's
+Research notes on the unimplemented feature concepts listed in the README's
 "Ideas" section. Each section covers: the feature concept, feasibility research
 (Live Object Model classes/methods, libraries, prior art), an honest
 feasibility/complexity assessment, an implementation sketch, and open
@@ -195,3 +195,19 @@ Let the agent take existing vocal sample files, trim leading/trailing silence, t
 - Does Videosync's device actually expose musically-useful automatable parameters via the standard LOM `DeviceParameter` list, or are some of its controls Max-patcher-internal and not LOM-visible? Needs a real install to check.
 - Is it in scope for this MCP to reimplement Ableton Link/OSC output, given LiveGrabber (from the same vendor as Videosync) already exists and does this? Might be better to just document "use LiveGrabber alongside this MCP" rather than duplicate it.
 - Should this be reframed more narrowly as "drive any M4L device's parameters from automation/agent commands" (a generic capability, of which Videosync is just one example) rather than a Videosync-specific feature?
+
+## 7. Third-party plug-ins (VSTs, Audio Units) like Serum and Keyscape
+
+### Feature concept
+"Tell it to use third party plugins (VSTs, audio units) like Serum and Keyscape": the agent loads a named plug-in onto a track and plays or tweaks it.
+
+### Findings from this repo's code (not yet run against a real Live)
+- `live_browser_search` already searches the `plugins` browser root (it is in `DEFAULT_BROWSER_ROOTS` in `Ableton_Live_MCP/bridge.py`).
+- `live_load_device` defaults to `roots: ["user_folders", "user_library"]`, so it will not find a VST/AU by name unless the caller passes `roots: ["plugins"]`. No new tool is needed for loading; the gap is a documented recipe (now in `AGENTS.md`).
+- Loading and playing MIDI into an instrument plug-in uses existing tools (`live_load_device`, `live_clip_add_notes`).
+
+### Open questions (need a real Live with plug-ins installed)
+- Does the `plugins` root actually list scanned VST/AU items as loadable on the user's Live version, and are names stable enough for `name_exact` matching? `python src/recipe_check.py --yes` now reports this in its `plugin_browser` step.
+- Which plug-in parameters does `live_device_parameters` expose? Live only lists the ones in a plug-in's "Configure" list, so an agent may need the user to configure them first.
+- Plug-in state/presets cannot be set by the bridge beyond exposed parameters.
+
