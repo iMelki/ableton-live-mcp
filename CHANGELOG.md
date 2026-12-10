@@ -7,6 +7,9 @@ yet follow semantic version tags.
 ## [Unreleased]
 
 ### Added
+- `recipe_check.py` gained a read-only `plugin_browser` step that reports whether
+  VST/AU plug-ins are visible under Live's `plugins` browser root; AGENTS.md documents
+  loading them with `live_load_device` (`roots: ["plugins"]`).
 - `src/recipe_check.py` (`python src/recipe_check.py --yes`): runs the documented
   sidechain, chord-track, DJ crossfader/macro, external-instrument-routing and
   Videosync-presence recipes against a *running* Ableton Live set, creating
