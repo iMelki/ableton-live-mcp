@@ -133,10 +133,7 @@ def test_main_stdio_is_utf8_with_lf_framing():
     # non-ASCII track/clip names crossing stdio and frames lines as \r\n.
     # Drive the real entry point over pipes: a UTF-8 tool name must round-trip
     # into the error message, and response lines must end in bare \n.
-    request = (
-        '{"jsonrpc": "2.0", "id": 1, "method": "tools/call",'
-        ' "params": {"name": "spår_åäö", "arguments": {}}}\n'
-    )
+    request = '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "spår_åäö", "arguments": {}}}\n'
     proc = subprocess.run(
         [sys.executable, "-c", "import server; server.main()"],
         input=request.encode("utf-8"),

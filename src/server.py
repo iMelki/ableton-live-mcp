@@ -80,7 +80,7 @@ AGENT_M4L_CLEANUP_DESCRIPTION = "Dry-run/delete AgentM4L; ask before delete."
 AGENT_AUDIO_TAP_DESCRIPTION = "AgentAudioTap: command open/start/stop/status; start with path; UDP optional."
 AGENT_AUDIO_TAP_SETUP_DESCRIPTION = "Load AgentAudioTap; solo target track; verify."
 VISUAL_CAPTURE_DESCRIPTION = "Ableton Live window-only; device-detail crop/downscale; region-rel; no arbitrary apps/windows."
-MAX_CONSOLE_CAPTURE_DESCRIPTION = "Max Console ('Max for Live' window) as an image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale."
+MAX_CONSOLE_CAPTURE_DESCRIPTION = "Max Console window as image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale."
 AGENT_AUDIO_TAP_SCHEMA = {
     "type": "object",
     "properties": {
@@ -152,10 +152,19 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
             "can_redo": bool(bridge.request("eval", {"expr": "song.can_redo"})),
         }
 
-    server.add_tool(Tool("live_undo", "Undo/redo N history steps (mutation safety net). Count your own mutations, roll back that many, verify with live_set_summary; GUI edits interleave. Returns performed/exhausted/can_undo/can_redo.", schema({
-        "steps": {"type": "integer", "minimum": 1, "description": "History steps to move (default 1)."},
-        "redo": {"type": "boolean", "description": "Move forward (redo) instead of back."},
-    }), live_undo))
+    server.add_tool(
+        Tool(
+            "live_undo",
+            "Undo/redo N steps; verify with live_set_summary (GUI edits interleave).",
+            schema(
+                {
+                    "steps": {"type": "integer", "minimum": 1},
+                    "redo": {"type": "boolean"},
+                }
+            ),
+            live_undo,
+        )
+    )
     response_controls = {
         "detail": {"type": "boolean"},
         "max_items": {"type": "integer"},
@@ -793,7 +802,7 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
     server.add_tool(
         Tool(
             "live_load_device",
-            "Find device/preset by name in indexed browser (User Library/Places), load onto track; replaces dragging .amxd. path_contains disambiguates same-named matches; ambiguous->candidates. roots default user_folders+user_library.",
+            "Load device/preset by name from User Library/Places onto a track. path_contains disambiguates; ambiguous->candidates.",
             schema(
                 {
                     "name": {"type": "string"},
@@ -850,8 +859,8 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
                     "trim": {"type": "boolean"},
                     "silence_thresh_db": {"type": "number"},
                     "transcribe": {"type": "boolean"},
-                    "model": {"type": "string", "description": "faster-whisper model size, e.g. tiny/base/small."},
-                    "allow_download": {"type": "boolean", "description": "Download uncached model (slow)."},
+                    "model": {"type": "string"},
+                    "allow_download": {"type": "boolean"},
                 },
                 ["file_path"],
             ),

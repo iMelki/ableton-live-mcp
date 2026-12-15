@@ -26,12 +26,12 @@ Socket-thread status; no Live API/main-thread scheduling.
 
 ## `live_undo`
 
-Undo/redo N history steps (mutation safety net). Count your own mutations, roll back that many, verify with live_set_summary; GUI edits interleave. Returns performed/exhausted/can_undo/can_redo.
+Undo/redo N steps; verify with live_set_summary (GUI edits interleave).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `steps` | integer |  | History steps to move (default 1). |
-| `redo` | boolean |  | Move forward (redo) instead of back. |
+| `steps` | integer |  |  |
+| `redo` | boolean |  |  |
 
 ## `live_get`
 
@@ -292,7 +292,7 @@ No parameters.
 
 ## `live_max_console_capture`
 
-Max Console ('Max for Live' window) as an image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale.
+Max Console window as image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale.
 
 No parameters.
 
@@ -378,7 +378,7 @@ Load BrowserItem.
 
 ## `live_load_device`
 
-Find device/preset by name in indexed browser (User Library/Places), load onto track; replaces dragging .amxd. path_contains disambiguates same-named matches; ambiguous->candidates. roots default user_folders+user_library.
+Load device/preset by name from User Library/Places onto a track. path_contains disambiguates; ambiguous->candidates.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -424,8 +424,8 @@ Trim silence from a vocal sample and transcribe it.
 | `trim` | boolean |  |  |
 | `silence_thresh_db` | number |  |  |
 | `transcribe` | boolean |  |  |
-| `model` | string |  | faster-whisper model size, e.g. tiny/base/small. |
-| `allow_download` | boolean |  | Download uncached model (slow). |
+| `model` | string |  |  |
+| `allow_download` | boolean |  |  |
 
 ## `live_eval`
 
