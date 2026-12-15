@@ -202,6 +202,10 @@ class FakeDevice:
         )
 
 
+class FakeMixerDevice:
+    pass
+
+
 class FakeEnvelope:
     def __init__(self):
         self._events = []
@@ -372,6 +376,8 @@ class FakeTrack:
         self.devices = FakeVector(devices or [])
         self.clip_slots = FakeVector(clip_slots or [])
         self.arrangement_clips = FakeVector(arrangement_clips or [])
+        self.mixer_device = FakeMixerDevice()
+        self.optional_device = None
 
     def duplicate_clip_to_arrangement(self, clip, destination_time):
         copied = FakeClip(clip.name, midi=clip.is_midi_clip, start_time=destination_time, end_time=destination_time + clip.length)
@@ -505,6 +511,38 @@ def test_resolve_get_children_and_call(monkeypatch):
     assert len([item for item in children if not item.get("truncated")]) == 1
     assert children[-1] == {"truncated": True}
     assert bridge._rpc_call({"ref": {"path": "live_set"}, "method": "get_beats_loop_start"}) == "1.1.1"
+
+
+def test_get_and_children_wrap_scalar_live_object_children(monkeypatch):
+    bridge, _song, _app = make_bridge(monkeypatch)
+
+    result = bridge._rpc_get(
+        {
+            "ref": {"path": "live_set tracks 0"},
+            "children": ["mixer_device"],
+        }
+    )
+    assert len(result["children"]["mixer_device"]) == 1
+    assert result["children"]["mixer_device"][0]["class"] == "FakeMixerDevice"
+
+    children = bridge._rpc_children(
+        {
+            "ref": {"path": "live_set tracks 0"},
+            "child": "mixer_device",
+        }
+    )
+    assert len(children) == 1
+    assert children[0]["class"] == "FakeMixerDevice"
+
+    assert (
+        bridge._rpc_children(
+            {
+                "ref": {"path": "live_set tracks 0"},
+                "child": "optional_device",
+            }
+        )
+        == []
+    )
 
 
 def test_dispatch_normalizes_void_call_into_success_record(monkeypatch):
@@ -1536,6 +1574,51 @@ def test_clip_notes_can_be_listed_and_updated(monkeypatch):
     assert updated["notes"][0]["velocity"] == 88.0
     notes = bridge._rpc_clip_notes({"ref": {"path": "live_set tracks 0 clip_slots 0 clip"}})
     assert notes["notes"][0]["velocity"] == 88.0
+
+
+def test_clip_notes_limit_overrides_encoder_max_items(monkeypatch):
+    # A clip_notes limit above DEFAULT_MAX_ITEMS must win over the generic
+    # response encoder: previously a 2000-note request came back with the notes
+    # array cut at 200 and a {"truncated": true, "omitted": N} marker dict
+    # appended INSIDE the array (field-hit 2026-08-08 reading a 286-note clip).
+    bridge, song, _app = make_bridge(monkeypatch)
+    clip = song.tracks[0].clip_slots[0].clip
+    clip._notes = [
+        types.SimpleNamespace(
+            note_id=i,
+            pitch=60 + (i % 12),
+            start_time=float(i) * 0.25,
+            duration=0.25,
+            velocity=64.0,
+            mute=False,
+            probability=1.0,
+            velocity_deviation=0.0,
+            release_velocity=64.0,
+        )
+        for i in range(300)
+    ]
+    result = bridge._run_on_main(
+        "clip_notes",
+        {
+            "ref": {"path": "live_set tracks 0 clip_slots 0 clip"},
+            "limit": 2000,
+        },
+    )
+    assert result["note_count"] == 300
+    assert result["truncated"] is False
+    assert len(result["notes"]) == 300
+    assert all("pitch" in note for note in result["notes"])  # no marker dict inside
+    # An explicit caller max_items still wins over the RPC default.
+    result = bridge._run_on_main(
+        "clip_notes",
+        {
+            "ref": {"path": "live_set tracks 0 clip_slots 0 clip"},
+            "limit": 2000,
+            "max_items": 5,
+        },
+    )
+    assert len(result["notes"]) == 6  # 5 notes + the encoder's marker
+    assert result["notes"][-1] == {"truncated": True, "omitted": 295}
 
 
 def test_clip_notes_refuses_legacy_note_api(monkeypatch):

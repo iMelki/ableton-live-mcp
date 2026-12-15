@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import socket
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -79,7 +80,7 @@ AGENT_M4L_CLEANUP_DESCRIPTION = "Dry-run/delete AgentM4L; ask before delete."
 AGENT_AUDIO_TAP_DESCRIPTION = "AgentAudioTap: command open/start/stop/status; start with path; UDP optional."
 AGENT_AUDIO_TAP_SETUP_DESCRIPTION = "Load AgentAudioTap; solo target track; verify."
 VISUAL_CAPTURE_DESCRIPTION = "Ableton Live window-only; device-detail crop/downscale; region-rel; no arbitrary apps/windows."
-MAX_CONSOLE_CAPTURE_DESCRIPTION = "Max Console ('Max for Live' window) as an image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale."
+MAX_CONSOLE_CAPTURE_DESCRIPTION = "Max Console window as image: Max errors/post() the LOM hides. Opts: display=<n>/backend/list_only, crop/downscale."
 AGENT_AUDIO_TAP_SCHEMA = {
     "type": "object",
     "properties": {
@@ -122,6 +123,48 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
     timeout_control = {"timeout": {"type": "number"}}
     server.add_tool(Tool("live_ping", "Bridge health.", schema(timeout_control), forward("ping")))
     server.add_tool(Tool("live_bridge_status", "Socket-thread status; no Live API/main-thread scheduling.", schema(timeout_control), forward("bridge_status")))
+
+    def live_undo(args):
+        # Safety net for agent mutations: roll back (or forward) N steps of Live's
+        # undo history. Checkpoint pattern: count your own mutations, then undo
+        # that many steps and verify with live_set_summary — user edits made in
+        # the Live GUI interleave into the same history, so step counts are a
+        # contract with the user, not a guarantee.
+        params = dict(args or {})
+        steps = int(params.get("steps") or 1)
+        if steps < 1:
+            raise ValueError("steps must be >= 1")
+        redo = bool(params.get("redo"))
+        can_expr = "song.can_redo" if redo else "song.can_undo"
+        act_code = "song.redo()\nresult = True" if redo else "song.undo()\nresult = True"
+        performed = 0
+        for _ in range(steps):
+            if not bridge.request("eval", {"expr": can_expr}):
+                break
+            bridge.request("exec", {"code": act_code})
+            performed += 1
+        return {
+            "action": "redo" if redo else "undo",
+            "requested": steps,
+            "performed": performed,
+            "exhausted": performed < steps,
+            "can_undo": bool(bridge.request("eval", {"expr": "song.can_undo"})),
+            "can_redo": bool(bridge.request("eval", {"expr": "song.can_redo"})),
+        }
+
+    server.add_tool(
+        Tool(
+            "live_undo",
+            "Undo/redo N steps; verify with live_set_summary (GUI edits interleave).",
+            schema(
+                {
+                    "steps": {"type": "integer", "minimum": 1},
+                    "redo": {"type": "boolean"},
+                }
+            ),
+            live_undo,
+        )
+    )
     response_controls = {
         "detail": {"type": "boolean"},
         "max_items": {"type": "integer"},
@@ -759,7 +802,7 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
     server.add_tool(
         Tool(
             "live_load_device",
-            "Find device/preset by name in indexed browser (User Library/Places), load onto track; replaces dragging .amxd. path_contains disambiguates same-named matches; ambiguous->candidates. roots default user_folders+user_library.",
+            "Load device/preset by name from User Library/Places onto a track. path_contains disambiguates; ambiguous->candidates.",
             schema(
                 {
                     "name": {"type": "string"},
@@ -816,8 +859,8 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
                     "trim": {"type": "boolean"},
                     "silence_thresh_db": {"type": "number"},
                     "transcribe": {"type": "boolean"},
-                    "model": {"type": "string", "description": "faster-whisper model size, e.g. tiny/base/small."},
-                    "allow_download": {"type": "boolean", "description": "Download uncached model (slow)."},
+                    "model": {"type": "string"},
+                    "allow_download": {"type": "boolean"},
                 },
                 ["file_path"],
             ),
@@ -1910,6 +1953,14 @@ def _agent_m4l_reload_seen(status: dict[str, Any], command_id: str, expected_eve
 
 
 def main() -> None:
+    # On Windows, piped stdio defaults to the locale code page (e.g. cp1252),
+    # which corrupts every non-ASCII track/clip/device name crossing the MCP
+    # boundary, and text-mode stdout frames lines as \r\n. MCP stdio is UTF-8
+    # newline-delimited JSON on every platform.
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     make_server().serve()
 
 
