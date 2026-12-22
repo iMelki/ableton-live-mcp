@@ -7,6 +7,11 @@ yet follow semantic version tags.
 ## [Unreleased]
 
 ### Added
+- `src/dj_rig.py` (`python src/dj_rig.py --yes`): sets up a DJ performance rig in the open Live Set:
+  N deck tracks alternately assigned to crossfader A/B, an Auto Filter per deck, `DJ Echo`/`DJ Reverb`
+  return tracks, a centred crossfader, and a printout of the performance parameter ids. Macro
+  mapping isn't exposed by the Live Object Model, so the printed parameters are the control surface.
+  Unit-tested against a scripted fake bridge; run it on a real Live to confirm device/parameter names.
 - `src/recipe_check.py` (`python src/recipe_check.py --yes`): runs the documented
   sidechain, chord-track, DJ crossfader/macro, external-instrument-routing and
   Videosync-presence recipes against a *running* Ableton Live set, creating
