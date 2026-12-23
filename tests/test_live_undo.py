@@ -31,10 +31,14 @@ class UndoBridge:
 
 
 def _call(server, arguments):
-    response = server.handle({
-        "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-        "params": {"name": "live_undo", "arguments": arguments},
-    })
+    response = server.handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {"name": "live_undo", "arguments": arguments},
+        }
+    )
     return response["result"]["structuredContent"]
 
 
@@ -42,8 +46,12 @@ def test_undo_multiple_steps():
     bridge = UndoBridge(undo_depth=3)
     result = _call(make_server(bridge), {"steps": 2})
     assert result == {
-        "action": "undo", "requested": 2, "performed": 2,
-        "exhausted": False, "can_undo": True, "can_redo": True,
+        "action": "undo",
+        "requested": 2,
+        "performed": 2,
+        "exhausted": False,
+        "can_undo": True,
+        "can_redo": True,
     }
     assert bridge.undo_depth == 1
 
