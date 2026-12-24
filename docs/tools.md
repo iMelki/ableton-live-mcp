@@ -26,12 +26,12 @@ Socket-thread status; no Live API/main-thread scheduling.
 
 ## `live_undo`
 
-Undo/redo N steps; verify with live_set_summary (GUI edits interleave).
+Undo/redo N history steps (mutation safety net). Count your own mutations, roll back that many, verify with live_set_summary; GUI edits interleave. Returns performed/exhausted/can_undo/can_redo.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `steps` | integer |  |  |
-| `redo` | boolean |  |  |
+| `steps` | integer |  | History steps to move (default 1). |
+| `redo` | boolean |  | Move forward (redo) instead of back. |
 
 ## `live_get`
 

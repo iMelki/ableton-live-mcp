@@ -155,11 +155,11 @@ def make_server(client: AbletonBridgeClient | None = None) -> StdioMcpServer:
     server.add_tool(
         Tool(
             "live_undo",
-            "Undo/redo N steps; verify with live_set_summary (GUI edits interleave).",
+            "Undo/redo N history steps (mutation safety net). Count your own mutations, roll back that many, verify with live_set_summary; GUI edits interleave. Returns performed/exhausted/can_undo/can_redo.",
             schema(
                 {
-                    "steps": {"type": "integer", "minimum": 1},
-                    "redo": {"type": "boolean"},
+                    "steps": {"type": "integer", "minimum": 1, "description": "History steps to move (default 1)."},
+                    "redo": {"type": "boolean", "description": "Move forward (redo) instead of back."},
                 }
             ),
             live_undo,

@@ -2780,7 +2780,9 @@ def test_tool_list_stays_compact():
     server = make_server(FakeBridge())
     response = server.handle({"jsonrpc": "2.0", "id": 7, "method": "tools/list"})
     payload = json.dumps(response, separators=(",", ":"))
-    assert len(payload) < 18000
+    # Raised from 18000 when live_undo (upstream) joined the tools added in this
+    # fork: each side fit the old ceiling alone, the combined list is 18430.
+    assert len(payload) < 19000
     live_eval = next(tool for tool in response["result"]["tools"] if tool["name"] == "live_eval")
     assert "live_exec" in live_eval["description"]
     assert "duplicate session clips" not in live_eval["description"].lower()

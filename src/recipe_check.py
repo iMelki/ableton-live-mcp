@@ -188,6 +188,24 @@ def check_videosync_probe(client: Any, prefix: str) -> dict[str, Any]:
     return _step("videosync_probe", "pass", {"matches": [item.get("name") for item in matches]})
 
 
+def check_plugin_browser(client: Any, prefix: str) -> dict[str, Any]:
+    """Read-only: are VST/AU plug-ins visible under Live's `plugins` browser root, and are they loadable?"""
+    result = client.request("browser_search", {"query": "", "roots": ["plugins"], "limit": 10, "max_visited": 3000})
+    matches = _entries(result)
+    if not matches:
+        if isinstance(result, dict) and result.get("truncated") is True:
+            return _step(
+                "plugin_browser",
+                "skip",
+                {
+                    "reason": "plug-in search incomplete: visit limit reached before finding a loadable item",
+                    "visited": result.get("visited"),
+                },
+            )
+        return _step("plugin_browser", "skip", {"reason": "no loadable items under the `plugins` browser root (no VST/AU scanned, or not enabled in Live's plug-in preferences)"})
+    return _step("plugin_browser", "pass", {"sample": [item.get("name") for item in matches], "visited": result.get("visited") if isinstance(result, dict) else None})
+
+
 CHECKS = [
     check_ping,
     check_sidechain,
@@ -195,6 +213,7 @@ CHECKS = [
     check_dj_crossfade,
     check_external_instrument_routing,
     check_videosync_probe,
+    check_plugin_browser,
 ]
 
 
