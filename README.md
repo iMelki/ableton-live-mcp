@@ -73,5 +73,5 @@ Feasibility research and implementation sketches for these: [docs/roadmap-ideas.
 - Ask it to do things like "add a chord track that fits with my melody" or "give me a basic backing track for me to noodle on my guitar with"
 - You can tell it use third party plugins (VSTs, audio units) like Serum and Keyscape
 - Tell your agent to incorporate your existing vocal samples, including asking it to trim silence and transcribe your audio samples before creatively incorporating them into your live set
-- Ask your agent to set up crazy user controlled DJ effects
+- Ask your agent to set up crazy user controlled DJ effects (`python src/dj_rig.py --yes` builds a crossfader/filter/echo/reverb rig; see [docs/roadmap-ideas.md](docs/roadmap-ideas.md))
 - Experiment with VJ plugins like Videosync to make music videos driven by your live set
