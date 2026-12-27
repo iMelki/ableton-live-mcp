@@ -6,7 +6,7 @@ Generated from `src/server.py` by `scripts/generate_tool_docs.py`. Do not edit b
 python scripts/generate_tool_docs.py
 ```
 
-38 tools.
+39 tools.
 
 ## `live_ping`
 
@@ -23,6 +23,15 @@ Socket-thread status; no Live API/main-thread scheduling.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `timeout` | number |  |  |
+
+## `live_undo`
+
+Undo/redo N history steps (mutation safety net). Count your own mutations, roll back that many, verify with live_set_summary; GUI edits interleave. Returns performed/exhausted/can_undo/can_redo.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `steps` | integer |  | History steps to move (default 1). |
+| `redo` | boolean |  | Move forward (redo) instead of back. |
 
 ## `live_get`
 

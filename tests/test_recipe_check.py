@@ -17,6 +17,8 @@ class ScriptedLive:
         self.created: list[str] = []
         self.clip_notes: dict[str, list] = {}
         self.fail_on = fail_on
+        self.plugins: list[str] = []
+        self.plugin_search_truncated = False
 
     def request(self, method, params):
         self.calls.append((method, params))
@@ -60,6 +62,12 @@ class ScriptedLive:
         if method == "get":
             return {"properties": {"crossfade_assign": 1}}
         if method == "browser_search":
+            if params.get("roots") == ["plugins"]:
+                return {
+                    "results": [{"name": name} for name in self.plugins],
+                    "visited": params["max_visited"] if self.plugin_search_truncated else 12,
+                    "truncated": self.plugin_search_truncated,
+                }
             return {"results": []}
         return {"ok": True}
 
@@ -161,3 +169,34 @@ def test_each_run_gets_a_distinct_token_and_prefix_is_reported():
 
     _, summary = recipe_check.run_recipe_checks(ScriptedLive(), prefix="MCP Verify cafe0123")
     assert summary["run_prefix"] == "MCP Verify cafe0123"
+
+
+def test_plugin_browser_check_skips_when_no_plugins_are_indexed():
+    live = ScriptedLive()
+    _, summary = recipe_check.run_recipe_checks(live)
+
+    step = next(s for s in summary["steps"] if s["name"] == "plugin_browser")
+    assert step["status"] == "skip"
+    assert ("browser_search", {"query": "", "roots": ["plugins"], "limit": 10, "max_visited": 3000}) in live.calls
+
+
+def test_plugin_browser_check_reports_a_sample_of_plugins():
+    live = ScriptedLive()
+    live.plugins = ["Serum", "Keyscape"]
+    _, summary = recipe_check.run_recipe_checks(live)
+
+    step = next(s for s in summary["steps"] if s["name"] == "plugin_browser")
+    assert step["status"] == "pass"
+    assert step["detail"]["sample"] == ["Serum", "Keyscape"]
+
+
+def test_plugin_browser_check_reports_truncated_empty_search_as_incomplete():
+    live = ScriptedLive()
+    live.plugin_search_truncated = True
+
+    _, summary = recipe_check.run_recipe_checks(live)
+
+    step = next(s for s in summary["steps"] if s["name"] == "plugin_browser")
+    assert step["status"] == "skip"
+    assert step["detail"]["reason"].startswith("plug-in search incomplete")
+    assert step["detail"]["visited"] == 3000

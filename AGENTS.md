@@ -426,6 +426,13 @@ actually does rather than trusting this text.
 - **Videosync / VJ:** `live_browser_search` for `Videosync`; if found, load it
   and drive its parameters like any other device. The check only confirms
   whether it is installed and indexed.
+- **Third-party plug-ins (VST/AU, e.g. Serum):** `live_browser_search` with
+  `roots: ["plugins"]` lists them (it is in the search defaults). `live_load_device`
+  does NOT look there by default (its roots are `user_folders` + `user_library`), so
+  pass `roots: ["plugins"]` and the exact plug-in `name` when loading one. Which plug-in
+  parameters show up in `live_device_parameters` depends on Live's per-plug-in
+  "Configure" list; that is not assumed here. The check only reports whether any
+  plug-ins are visible under `plugins`.
 - **Chord track:** see the chord-track section above; the check confirms the
   read-notes / write-notes mechanics round-trip on your Live.
 

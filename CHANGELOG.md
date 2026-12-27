@@ -7,6 +7,9 @@ yet follow semantic version tags.
 ## [Unreleased]
 
 ### Added
+- `recipe_check.py` gained a read-only `plugin_browser` step that reports whether
+  VST/AU plug-ins are visible under Live's `plugins` browser root; AGENTS.md documents
+  loading them with `live_load_device` (`roots: ["plugins"]`).
 - `src/dj_rig.py` (`python src/dj_rig.py --yes`): sets up a DJ performance rig in the open Live Set:
   N deck tracks alternately assigned to crossfader A/B, an Auto Filter per deck, `DJ Echo`/`DJ Reverb`
   return tracks, a centred crossfader, and a printout of the performance parameter ids. Macro
